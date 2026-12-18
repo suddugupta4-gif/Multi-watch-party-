@@ -1,0 +1,6 @@
+{
+  "name": "DualCast Watch Party",
+  "description": "Side-by-side Kick and YouTube watch party with solo numbered audio buttons, synchronized playback, real-time room chat, multi-stream layouts, and instant room recaps with no API keys required.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
