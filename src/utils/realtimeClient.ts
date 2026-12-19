@@ -25,6 +25,13 @@ export function resolveRealtimeMode(): 'socketio' | 'ws' {
   if (configured === 'socketio' || configured === 'node') return 'socketio';
   // If frontend is hosted on Cloudflare Pages pointing at a separate Worker API URL, default to native WS.
   if (getApiBaseUrl()) return 'ws';
+  // Auto-detect Cloudflare Workers / Pages domains so plain `npm run build && npx wrangler deploy` works seamlessly.
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host.endsWith('.workers.dev') || host.endsWith('.pages.dev')) {
+      return 'ws';
+    }
+  }
   return 'socketio';
 }
 

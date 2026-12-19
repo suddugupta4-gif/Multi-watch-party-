@@ -20,7 +20,7 @@ DualCast requires **zero external API keys**—no Gemini key, no database signup
    ```
 
 3. **Verify**:
-   Open `https://dualcast-watch-party.<your-subdomain>.workers.dev/api/health`:
+   Open `https://multi-watch-party.<your-subdomain>.workers.dev/api/health`:
    ```json
    { "ok": true, "runtime": "cloudflare-workers", "adapter": "durable-objects", "apiKeyRequired": false }
    ```
@@ -33,7 +33,7 @@ DualCast requires **zero external API keys**—no Gemini key, no database signup
    ```bash
    npx wrangler deploy
    ```
-   Copy your Worker URL (`https://dualcast-watch-party.<your-subdomain>.workers.dev`).
+   Copy your Worker URL (`https://multi-watch-party.<your-subdomain>.workers.dev`).
 
 2. **Lock CORS to your Pages domain** (optional but recommended):
    In `wrangler.jsonc` under `"vars"`, add:
@@ -47,9 +47,9 @@ DualCast requires **zero external API keys**—no Gemini key, no database signup
    - **Build output directory**: `dist`
    - **Environment variables**:
      - `VITE_REALTIME_TRANSPORT` = `ws`
-     - `VITE_API_BASE_URL` = `https://dualcast-watch-party.<your-subdomain>.workers.dev`
+     - `VITE_API_BASE_URL` = `https://multi-watch-party.<your-subdomain>.workers.dev`
 
-`public/_redirects` is already included for SPA routing.
+Cloudflare Workers Static Assets already enables SPA routing via `"not_found_handling": "single-page-application"` in `wrangler.jsonc` (no `_redirects` file is needed).
 
 ---
 
