@@ -15,6 +15,7 @@ import type {
   StreamItem,
 } from '../types/watchParty';
 import { buildKickChatUrl, buildYouTubeChatUrl } from '../utils/streamParser';
+import { getCachedKickResolution, resolveKickChannelSlug } from '../utils/kickResolver';
 import { buildLocalRoomRecap, type LocalRecapSummary } from '../utils/roomRecap';
 
 interface ChatSidebarProps {
@@ -91,6 +92,28 @@ export function ChatSidebar({
     kickStreams.find((s) => s.id === selectedKickId) ?? kickStreams[0] ?? null;
   const selectedYt =
     ytStreams.find((s) => s.id === selectedYtId) ?? ytStreams[0] ?? null;
+
+  const [resolvedKickChatSlug, setResolvedKickChatSlug] = useState<string>('');
+  useEffect(() => {
+    const channel = selectedKick?.channelId;
+    if (!channel || activeTab !== 'kick') {
+      if (!channel) setResolvedKickChatSlug('');
+      return;
+    }
+    const cached = getCachedKickResolution(channel);
+    if (cached) {
+      setResolvedKickChatSlug(cached.slug);
+      return;
+    }
+    setResolvedKickChatSlug(channel);
+    const controller = new AbortController();
+    resolveKickChannelSlug(channel, controller.signal).then((res) => {
+      if (!controller.signal.aborted) {
+        setResolvedKickChatSlug(res.slug);
+      }
+    });
+    return () => controller.abort();
+  }, [selectedKick?.channelId, activeTab]);
 
   const runtimeHost =
     typeof window !== 'undefined' && window.location.hostname
@@ -433,9 +456,9 @@ export function ChatSidebar({
 
           {selectedKick ? (
             <iframe
-              key={selectedKick.channelId}
+              key={resolvedKickChatSlug || selectedKick.channelId}
               title={`Kick chat for ${selectedKick.title}`}
-              src={buildKickChatUrl(selectedKick.channelId)}
+              src={buildKickChatUrl(resolvedKickChatSlug || selectedKick.channelId)}
               className="flex-1 w-full border-0 bg-[#0A0B0E]"
             />
           ) : (

@@ -5,6 +5,7 @@ import {
   buildKickEmbedUrl,
   buildShareableRoomUrl,
   buildYouTubeChatUrl,
+  getKickSlugCandidates,
   parseKickUsername,
   parseRoomQueryParams,
   parseStreamInput,
@@ -23,14 +24,20 @@ test('parseYouTubeId supports watch, youtu.be, live, shorts, embed, and bare IDs
   assert.equal(parseYouTubeId('javascript:alert(1)'), null);
 });
 
-test('parseKickUsername supports URLs, @handles, and usernames', () => {
+test('parseKickUsername supports URLs, hyphens, @handles, popout chat, and usernames', () => {
   assert.equal(parseKickUsername('xqc'), 'xqc');
   assert.equal(parseKickUsername('@Trainwreckstv'), 'trainwreckstv');
+  assert.equal(parseKickUsername('mr-beast'), 'mr-beast');
   assert.equal(parseKickUsername('https://kick.com/xQc'), 'xqc');
+  assert.equal(parseKickUsername('https://kick.com/Nick-Mercs'), 'nick-mercs');
+  assert.equal(parseKickUsername('https://kick.com/popout/lofi-girl/chat'), 'lofi-girl');
   assert.equal(parseKickUsername('https://player.kick.com/n3on'), 'n3on');
   assert.equal(parseKickUsername('https://player.kick.cx/adinross'), 'adinross');
   assert.equal(parseKickUsername('https://kick.com/categories/games'), null);
   assert.equal(parseKickUsername('<script>alert(1)</script>'), null);
+  assert.deepEqual(getKickSlugCandidates('mr_beast'), ['mr_beast', 'mr-beast']);
+  assert.deepEqual(getKickSlugCandidates('nick-mercs'), ['nick-mercs', 'nick_mercs']);
+  assert.deepEqual(getKickSlugCandidates('xqc'), ['xqc']);
 });
 
 test('parseStreamInput detects both platforms reliably', () => {

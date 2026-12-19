@@ -92,7 +92,7 @@ export function StreamModal({ mode, targetStream, onClose, onSubmit }: StreamMod
                 setInput(e.target.value);
                 setError(null);
               }}
-              placeholder="e.g. https://youtu.be/jfKfPfyJRdk or xqc"
+              placeholder="e.g. https://kick.com/xqc, mr-beast, or youtu.be/aqz-KE-bpKQ"
               className="w-full h-10 px-3 text-sm bg-[#0A0B0E] border border-white/[0.14] rounded-md text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-[#53FC18]"
             />
           </div>
@@ -139,16 +139,32 @@ export function StreamModal({ mode, targetStream, onClose, onSubmit }: StreamMod
 
           {/* Live Detection Feedback */}
           {preview && (
-            <div className="flex items-center gap-2 px-3 py-2 text-xs bg-[#0A0B0E] border border-white/[0.08] rounded-md">
-              <span
-                className={`font-semibold tracking-wider text-[10px] ${
-                  preview.platform === 'kick' ? 'text-[#53FC18]' : 'text-[#FF2D3A]'
-                }`}
-              >
-                {preview.platform === 'kick' ? 'KICK' : 'YOUTUBE'}
-              </span>
-              <span className="text-white/20" aria-hidden="true">·</span>
-              <span className="font-mono-tabular text-[#E5E7EB] truncate">{preview.channelId}</span>
+            <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs bg-[#0A0B0E] border border-white/[0.08] rounded-md">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`font-semibold tracking-wider text-[10px] shrink-0 ${
+                    preview.platform === 'kick' ? 'text-[#53FC18]' : 'text-[#FF2D3A]'
+                  }`}
+                >
+                  {preview.platform === 'kick' ? 'KICK' : 'YOUTUBE'}
+                </span>
+                <span className="text-white/20 shrink-0" aria-hidden="true">·</span>
+                <span className="font-mono-tabular text-[#E5E7EB] truncate">{preview.channelId}</span>
+              </div>
+              {platformHint === undefined &&
+                !input.toLowerCase().includes('youtube') &&
+                !input.toLowerCase().includes('youtu.be') &&
+                !input.toLowerCase().includes('kick.') && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlatformHint(preview.platform === 'youtube' ? 'kick' : 'youtube')
+                    }
+                    className="text-[11px] font-medium text-[#9CA3AF] hover:text-[#F3F4F6] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Use {preview.platform === 'youtube' ? 'Kick' : 'YouTube'}
+                  </button>
+                )}
             </div>
           )}
 

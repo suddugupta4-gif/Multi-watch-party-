@@ -200,6 +200,8 @@ export function StreamTile({
             source={kickSource}
             isMuted={!isAudioActive}
             hlsExtractorUrl={stream.hlsExtractorUrl}
+            onEditChannel={() => onReplace(stream)}
+            onTryFallback={() => onToggleKickSource(stream.id)}
           />
         ) : (
           <YouTubePlayer

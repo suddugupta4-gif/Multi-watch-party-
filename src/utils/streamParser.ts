@@ -10,7 +10,7 @@ import {
 } from '../types/watchParty';
 
 const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
-const KICK_USERNAME_REGEX = /^[A-Za-z0-9_]{2,32}$/;
+const KICK_USERNAME_REGEX = /^[A-Za-z0-9_-]{2,32}$/;
 const ROOM_ID_REGEX = /^[a-zA-Z0-9_-]{1,40}$/;
 
 /**
@@ -98,10 +98,13 @@ export function parseKickUsername(input: string): string | null {
   const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
   if (host === 'kick.com' || host === 'player.kick.com' || host === 'player.kick.cx' || host === 'kick.cx') {
     const segments = parsed.pathname.split('/').filter(Boolean);
-    const candidate = segments[0];
+    const candidate =
+      segments[0]?.toLowerCase() === 'popout' && segments[1]
+        ? segments[1]
+        : segments[0];
     if (
       candidate &&
-      !['categories', 'browse', 'following', 'video', 'clip', 'embed'].includes(candidate.toLowerCase()) &&
+      !['categories', 'browse', 'following', 'video', 'clip', 'embed', 'popout'].includes(candidate.toLowerCase()) &&
       KICK_USERNAME_REGEX.test(candidate)
     ) {
       return candidate.toLowerCase();
@@ -109,6 +112,26 @@ export function parseKickUsername(input: string): string | null {
   }
 
   return null;
+}
+
+/**
+ * Returns candidate Kick URL slugs to try when checking for a channel.
+ * Kick display names often use underscores while URL slugs use hyphens (and occasionally vice versa).
+ */
+export function getKickSlugCandidates(channel: string): string[] {
+  const normalized = parseKickUsername(channel);
+  if (!normalized) return [];
+
+  const candidates = [normalized];
+  if (normalized.includes('_')) {
+    const hyphenated = normalized.replace(/_/g, '-');
+    if (!candidates.includes(hyphenated)) candidates.push(hyphenated);
+  }
+  if (normalized.includes('-')) {
+    const underscored = normalized.replace(/-/g, '_');
+    if (!candidates.includes(underscored)) candidates.push(underscored);
+  }
+  return candidates;
 }
 
 export interface ParsedStreamInput {

@@ -30,6 +30,7 @@ import {
   parseStreamInput,
   sanitizeUserName,
 } from './utils/streamParser';
+import { resolveKickChannelSlug } from './utils/kickResolver';
 import { TopBar } from './components/TopBar';
 import { AudioSelectorBar } from './components/AudioSelectorBar';
 import { StreamsStage } from './components/StreamsStage';
@@ -278,45 +279,73 @@ export default function App() {
   const handleModalSubmit = useCallback(
     async (input: string, platformHint?: StreamPlatform): Promise<{ ok: boolean; reason?: string }> => {
       const socket = socketRef.current;
+      let submitInput = input;
+      let submitHint = platformHint;
+
+      const parsed = parseStreamInput(input, platformHint);
+      if (!parsed) {
+        return { ok: false, reason: 'Paste a valid YouTube URL/ID or Kick URL/username.' };
+      }
+
+      if (parsed.platform === 'kick') {
+        const resolved = await resolveKickChannelSlug(parsed.channelId);
+        if (!resolved.found) {
+          return {
+            ok: false,
+            reason: `Kick channel "${parsed.channelId}" wasn't found. Copy the exact URL slug from kick.com (underscores are often hyphens).`,
+          };
+        }
+        submitInput = resolved.slug;
+        submitHint = 'kick';
+        if (resolved.correctedFrom) {
+          showToast(`Resolved Kick slug "${resolved.correctedFrom}" → "${resolved.slug}".`);
+        }
+      }
+
+      const finalParsed = parseStreamInput(submitInput, submitHint) ?? parsed;
 
       if (modalState?.mode === 'replace' && modalState.targetStream) {
         const targetId = modalState.targetStream.id;
         if (socket && socket.isConnected()) {
           return new Promise((resolve) => {
-            socket.emit('stream:replace', { streamId: targetId, input, platformHint }, (res) => {
-              resolve((res as { ok: boolean; reason?: string }) ?? { ok: true });
-            });
+            socket.emit(
+              'stream:replace',
+              { streamId: targetId, input: submitInput, platformHint: submitHint },
+              (res) => {
+                resolve((res as { ok: boolean; reason?: string }) ?? { ok: true });
+              }
+            );
           });
         }
-        const parsed = parseStreamInput(input, platformHint);
-        if (!parsed) return { ok: false, reason: 'Paste a valid YouTube URL/ID or Kick URL/username.' };
-        setStreams((prev) => replaceStreamInList(prev, targetId, parsed));
+        setStreams((prev) => replaceStreamInList(prev, targetId, finalParsed));
         return { ok: true };
       }
 
       // Add mode
       if (socket && socket.isConnected()) {
         return new Promise((resolve) => {
-          socket.emit('stream:add', { input, platformHint }, (res) => {
-            resolve((res as { ok: boolean; reason?: string }) ?? { ok: true });
-          });
+          socket.emit(
+            'stream:add',
+            { input: submitInput, platformHint: submitHint },
+            (res) => {
+              resolve((res as { ok: boolean; reason?: string }) ?? { ok: true });
+            }
+          );
         });
       }
 
-      const parsed = parseStreamInput(input, platformHint);
-      if (!parsed) return { ok: false, reason: 'Paste a valid YouTube URL/ID or Kick URL/username.' };
       const added = addStreamToList(streams, {
-        id: createStreamId(parsed.platform, parsed.channelId),
-        platform: parsed.platform,
-        channelId: parsed.channelId,
-        title: parsed.title,
-        kickSource: parsed.platform === 'kick' ? 'official' : undefined,
+        id: createStreamId(finalParsed.platform, finalParsed.channelId),
+        platform: finalParsed.platform,
+        channelId: finalParsed.channelId,
+        title: finalParsed.title,
+        kickSource: finalParsed.platform === 'kick' ? 'official' : undefined,
       });
       if (!added.added) return { ok: false, reason: added.reason };
       setStreams(added.streams);
       return { ok: true };
     },
-    [modalState, streams]
+    [modalState, streams, showToast]
   );
 
   const handleSendMessage = useCallback((text: string) => {
